@@ -1,0 +1,43 @@
+# Newland N7000-CE - Android 8.1 (full)
+
+# Display: 720x1280 @ 320 dpi, on-screen navigation (no capacitive keys)
+ro.sf.lcd_density=320
+ro.opengles.version=196609
+debug.hwui.use_buffer_age=false
+qemu.hw.mainkeys=0
+
+# Telephony: dual SIM (DSDS), MT6735 LWG modem (stock MD1 type 5)
+ro.telephony.sim.count=2
+persist.radio.multisim.config=dsds
+persist.gemini.sim_num=2
+ro.mtk_gemini_support=1
+ro.telephony.default_network=9,9
+ro.mediatek.platform=MT6735
+ro.mediatek.chip_ver=S01
+ro.mediatek.version.release=N7000
+ro.mtk_lte_support=1
+ro.mtk_md_world_mode_support=0
+ro.mtk_world_phone=0
+ro.mtk_protocol1_rat_config=Lf/W/G
+ro.vendor.mtk_protocol1_rat_config=Lf/W/G
+
+# Connectivity (MT6735 CONSYS via WMT)
+wifi.interface=wlan0
+wifi.direct.interface=p2p0
+ro.mtk_wlan_support=1
+ro.mtk_bt_support=1
+ro.mtk_gps_support=1
+ro.mtk_fm_support=1
+ro.mtk_wmt_support=1
+persist.mtk.wcn.combo.chipid=-1
+ro.wlan.gen=gen2
+
+# Memory (2 GB)
+ro.config.low_ram=false
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.image-dex2oat-threads=4
+
+# Media
+media.stagefright.legacyencoder=true
+media.stagefright.less-secure=true
+media.settings.xml=/vendor/etc/media_profiles.xml

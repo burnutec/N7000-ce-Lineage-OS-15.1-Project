@@ -1,0 +1,3 @@
+# zram swap, used by "swapon_all /fstab.enableswap" in the Nokia vendor init.mt6735.rc
+# 512 MB lz4 for the 2 GB N7000
+/dev/block/zram0 none swap defaults zramsize=536870912,max_comp_streams=4

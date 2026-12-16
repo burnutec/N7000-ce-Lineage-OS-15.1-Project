@@ -1,0 +1,2 @@
+# Imported by the Nokia vendor init.project.rc; carries the N7000 specifics.
+import /init.n7000.rc
