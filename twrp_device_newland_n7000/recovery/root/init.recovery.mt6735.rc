@@ -1,0 +1,15 @@
+# Newland N7000-CE - MTK USB bring-up for TWRP (adb + mtp)
+on init
+    write /sys/class/android_usb/android0/enable 0
+    write /sys/class/android_usb/android0/idVendor 0E8D
+    write /sys/class/android_usb/android0/idProduct 201C
+    write /sys/class/android_usb/android0/iManufacturer Newland
+    write /sys/class/android_usb/android0/iProduct N7000-CE
+    write /sys/class/android_usb/android0/iSerial ${ro.serialno}
+    # allow USB enumeration (stock recovery parks it at cmode 2)
+    write /sys/devices/platform/mt_usb/cmode 1
+
+on fs
+    mkdir /protect_f 0771 system system
+    mkdir /protect_s 0771 system system
+    mkdir /nvdata 0771 system system
