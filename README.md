@@ -9,3 +9,8 @@ What works:
  - Touchscreen
  - TWRP
  - Boots to the OS, stable
+
+* Don't work yet: Wifi , bluetooth, usb transfer , mtp , LTE , scanning , Cameras , LED , Sound.
+* Credits:
+* Uses portions of my own VFD500 ROM and its sources.
+* Lineage OS Team
