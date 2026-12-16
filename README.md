@@ -2,7 +2,7 @@
 * MT6735 2GB RAM 16 GB Storage, HD display , dual SIM capability and tf card expansion.
 * Originally running on a locked down semi moded cyanogen mod rom ( or at least my own did ).
 * Since the phone has no capability to enter recovery or fastboot , it is very challanging to develop for.
-* The pone now boots Lineage OS 15.1 32bit.
+* The pone now boots Lineage OS 15.1 32bit non treble configuration.
 
 What works:
 * ( 2026.12.15 )
