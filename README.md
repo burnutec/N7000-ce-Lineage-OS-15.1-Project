@@ -5,7 +5,7 @@ Since the phone has no capability to enter recovery or fastboot , it is very cha
 The pone now boots Lineage OS 15.1 32bit.
 
 What works:
-( 2026.12.15 )
+*( 2026.12.15 )
  - Touchscreen
  - TWRP
  - Boots to the OS, stable
