@@ -1,3 +1,11 @@
-Here i will try to make a custom rom ,newer than android 5.1 rom for the Newland N7000 phone.
-The phone i got has fake secs. Shows droid 7.1, while it is clearly not. 
-So lets make a real 7.1.1 image for it. ( hopefully )
+The Newland n7000 Symphone is a portable 2d and barcode scanning phone with LTE conenctivity.
+MT6735 2GB RAM 16 GB Storage, HD display , dual SIM capability and tf card expansion.
+Originally running on a locked down semi moded cyanogen mod rom ( or at least my own did ).
+Since the phone has no capability to enter recovery or fastboot , it is very challanging to develop for.
+The pone now boots Lineage OS 15.1 32bit.
+
+What works:
+( 2026.12.15 )
+ - Touchscreen
+ - TWRP
+ - Boots to the OS, stable
