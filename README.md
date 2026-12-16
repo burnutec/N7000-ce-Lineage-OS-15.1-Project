@@ -1,8 +1,8 @@
-The Newland n7000 Symphone is a portable 2d and barcode scanning phone with LTE conenctivity.
-MT6735 2GB RAM 16 GB Storage, HD display , dual SIM capability and tf card expansion.
-Originally running on a locked down semi moded cyanogen mod rom ( or at least my own did ).
-Since the phone has no capability to enter recovery or fastboot , it is very challanging to develop for.
-The pone now boots Lineage OS 15.1 32bit.
+* The Newland n7000 Symphone is a portable 2d and barcode scanning phone with LTE conenctivity.
+* MT6735 2GB RAM 16 GB Storage, HD display , dual SIM capability and tf card expansion.
+* Originally running on a locked down semi moded cyanogen mod rom ( or at least my own did ).
+* Since the phone has no capability to enter recovery or fastboot , it is very challanging to develop for.
+* The pone now boots Lineage OS 15.1 32bit.
 
 What works:
 * ( 2026.12.15 )
