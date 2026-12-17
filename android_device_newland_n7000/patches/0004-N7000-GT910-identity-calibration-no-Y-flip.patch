@@ -1,0 +1,34 @@
+From 0f139ae29439c9061dd605bd58d3819b20e02a3f Mon Sep 17 00:00:00 2001
+From: n7000 <n7000@local>
+Date: Tue, 15 Dec 2026 12:49:33 +0100
+Subject: [PATCH] N7000: GT910 identity calibration (no Y flip)
+
+The reference matrix mapped y -> 1024 - y, giving negative Y on the
+N7000 720x1280 panel; the GT9xx config in the TP already reports upright
+coordinates.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X8G65HpfCNYYPY7LXYETTu
+---
+ .../mediatek/GT910/include/config_default/tpd_custom_gt9xx.h | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h b/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
+index 01de1e86..75f3d8da 100644
+--- a/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
++++ b/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
+@@ -284,8 +284,9 @@ extern enum CHIP_TYPE_T gtp_chip_type;
+ #define MAX_I2C_TRANSFER_SIZE         (MAX_TRANSACTION_LENGTH - GTP_ADDR_LENGTH)
+ #define TPD_MAX_RESET_COUNT           3
+ /* #define TPD_CALIBRATION_MATRIX        {962,0,0,0,1600,0,0,0}; */
+-#define TPD_CALIBRATION_MATRIX_ROTATION_NORMAL  {4096, 0, 0, 0, -4096, 4194304, 0, 0}
+-#define TPD_CALIBRATION_MATRIX_ROTATION_FACTORY {4096, 0, 0, 0, -4096, 4194304, 0, 0}
++/* N7000: the TP config already reports 0..720 x 0..1280 upright - no Y flip */
++#define TPD_CALIBRATION_MATRIX_ROTATION_NORMAL  {4096, 0, 0, 0, 4096, 0, 0, 0}
++#define TPD_CALIBRATION_MATRIX_ROTATION_FACTORY {4096, 0, 0, 0, 4096, 0, 0, 0}
+ /* #define TPD_CALIBRATION_MATRIX_ROTATION_NORMAL_800  {0, -6832, 3272704, 2455, 0, 0, 0, 0}; */
+ /* #define TPD_CALIBRATION_MATRIX_ROTATION_FACTORY_800 {0, -4096, 1961984, 4096, 0, 0, 0, 0}; */
+ 
+-- 
+2.43.0
+

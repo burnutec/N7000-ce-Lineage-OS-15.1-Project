@@ -1,0 +1,37 @@
+From 5460023d1d62be644a635a090a03a5fa67820614 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 00:03:51 +0100
+Subject: [PATCH] N7000: power key alone held 8 s forces a reset (two-key reset
+ input not wired)
+
+---
+ arch/arm/configs/N7000_defconfig | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm/configs/N7000_defconfig b/arch/arm/configs/N7000_defconfig
+index 151f9934..8f1f5680 100644
+--- a/arch/arm/configs/N7000_defconfig
++++ b/arch/arm/configs/N7000_defconfig
+@@ -385,8 +385,6 @@ CONFIG_GTP_USE_PMIC_DETECT_USB_PLUGIN=y
+ # CONFIG_GTP_DEBUG_FUNC_ON is not set
+ CONFIG_GTP_POWER_CTRL_SLEEP=n
+ CONFIG_KEYBOARD_MTK=y
+-CONFIG_TWOKEY_REBOOT_NORMAL_MODE=y
+-CONFIG_TWOKEY_REBOOT_OTHER_MODE=y
+ CONFIG_KPD_PWRKEY_USE_PMIC=y
+ CONFIG_INPUT_MISC=y
+ CONFIG_INPUT_UINPUT=y
+@@ -571,3 +569,10 @@ CONFIG_TRUSTY=y
+ CONFIG_MTK_BMA222E=y
+ # VFD500 charges via MT6328 PMIC linear charger (no external RT9458/FAN5405)
+ CONFIG_MTK_LATE_MOUNT=y
++# N7000: hard reset by holding POWER alone for 8 s in every boot mode
++# (the PMIC home-key input of the two-key reset is not wired to a button)
++CONFIG_ONEKEY_REBOOT_NORMAL_MODE=y
++# CONFIG_TWOKEY_REBOOT_NORMAL_MODE is not set
++CONFIG_ONEKEY_REBOOT_OTHER_MODE=y
++# CONFIG_TWOKEY_REBOOT_OTHER_MODE is not set
++CONFIG_KPD_PMIC_LPRST_TD=0
+-- 
+2.43.0
+

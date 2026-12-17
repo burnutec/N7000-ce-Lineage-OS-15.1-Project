@@ -1,0 +1,37 @@
+From 35f7bcc99713ef7a2927e07fab9121121879078f Mon Sep 17 00:00:00 2001
+From: n7000 <n7000@local>
+Date: Tue, 15 Dec 2026 12:34:47 +0100
+Subject: [PATCH] N7000: drop duplicate MTKFB node (mt6735.dts already has
+ mtkfb)
+
+Two nodes matched mtkfb (compatible match is case-insensitive), so mtkfb
+probed twice; the second fixed-MVA framebuffer mapping failed and
+ddp_ovl.c asserted on address 0 -> boot loop.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X8G65HpfCNYYPY7LXYETTu
+---
+ arch/arm/boot/dts/N7000.dts | 7 +------
+ 1 file changed, 1 insertion(+), 6 deletions(-)
+
+diff --git a/arch/arm/boot/dts/N7000.dts b/arch/arm/boot/dts/N7000.dts
+index c7352e93..d5714f5d 100644
+--- a/arch/arm/boot/dts/N7000.dts
++++ b/arch/arm/boot/dts/N7000.dts
+@@ -62,12 +62,7 @@
+ 	};
+ };
+ 
+-&soc {
+-	MTKFB@5e200000 {
+-		compatible = "mediatek,MTKFB";
+-		reg = <0x7F000000 0x1000000>;
+-	};
+-};
++/* framebuffer: mt6735.dts already has mtkfb@7f000000 - a second (VFD500-style) node makes mtkfb probe twice */
+ &odm {
+ 	led0:led@0 {
+ 		compatible = "mediatek,red";
+-- 
+2.43.0
+

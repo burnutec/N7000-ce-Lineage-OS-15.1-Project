@@ -1,0 +1,62 @@
+From: Codex <codex@local>
+Subject: [PATCH] N7000: restore the active-high green GPIO121 LED
+
+Restore the stock N7000 green earpiece LED callback. The stock kernel symbol
+n7000_green_led_set_level drives GPIO121 in GPIO mode, output direction,
+active high. Expose that callback through the MediaTek LED class as green.
+---
+
+diff --git a/arch/arm/boot/dts/N7000.dts b/arch/arm/boot/dts/N7000.dts
+--- a/arch/arm/boot/dts/N7000.dts
++++ b/arch/arm/boot/dts/N7000.dts
+@@ -77,7 +77,7 @@
+ 	};
+ 	led1:led@1 {
+ 		compatible = "mediatek,green";
+-		led_mode = <0>;		/* stock: GPIO121 via board callback - TODO */
++		led_mode = <2>;		/* MT65XX_LED_MODE_GPIO; stock active-high GPIO121 */
+ 		data = <1>;
+ 		pwm_config = <0 0 0 0 0>;
+ 	};
+
+diff --git a/drivers/misc/mediatek/leds/mt6735/leds.c b/drivers/misc/mediatek/leds/mt6735/leds.c
+--- a/drivers/misc/mediatek/leds/mt6735/leds.c
++++ b/drivers/misc/mediatek/leds/mt6735/leds.c
+@@ -43,6 +43,8 @@
+ #include <ddp_gamma.h>
+ 
+ #include <mt-plat/mt_pwm.h>
++#include <mt-plat/mt_gpio.h>
++#include <mach/gpio_const.h>
+ #include <mt-plat/upmu_common.h>
+ 
+ #include "leds_sw.h"
+@@ -99,6 +101,16 @@
+ };
+ 
+ struct cust_mt65xx_led *pled_dtsi = NULL;
++
++/* Stock N7000 callback: GPIO121, GPIO mode, output, active high. */
++static int n7000_green_led_set_level(int level)
++{
++	unsigned long gpio = 0x80000000UL | GPIO121;
++
++	mt_set_gpio_mode(gpio, GPIO_MODE_00);
++	mt_set_gpio_dir(gpio, GPIO_DIR_OUT);
++	return mt_set_gpio_out(gpio, level ? GPIO_OUT_ONE : GPIO_OUT_ZERO);
++}
+ /****************************************************************************
+  * DEBUG MACROS
+  ***************************************************************************/
+@@ -272,6 +284,11 @@
+ 					    (long)disp_bls_set_backlight;
+ 					LEDS_DEBUG
+ 					    ("kernel:the backlight hw mode is BLS.\n");
++					break;
++				case MT65XX_LED_MODE_GPIO:
++					if (!strcmp(pled_dtsi[i].name, "green"))
++						pled_dtsi[i].data =
++						    (long)n7000_green_led_set_level;
+ 					break;
+ 				default:
+ 					break;

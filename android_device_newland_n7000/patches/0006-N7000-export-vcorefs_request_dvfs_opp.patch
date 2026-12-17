@@ -1,0 +1,25 @@
+From 3b1d1f38037cf43e7b8f773d8898920040d6d82b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 00:35:07 +0100
+Subject: [PATCH] N7000: export vcorefs_request_dvfs_opp on MT6735 (Nokia
+ wlan_drv_gen2.ko needs it)
+
+---
+ drivers/misc/mediatek/base/power/mt6735/mt_vcore_dvfs_1.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/misc/mediatek/base/power/mt6735/mt_vcore_dvfs_1.c b/drivers/misc/mediatek/base/power/mt6735/mt_vcore_dvfs_1.c
+index 8619658a..67b3e35b 100644
+--- a/drivers/misc/mediatek/base/power/mt6735/mt_vcore_dvfs_1.c
++++ b/drivers/misc/mediatek/base/power/mt6735/mt_vcore_dvfs_1.c
+@@ -693,6 +693,7 @@ int vcorefs_request_dvfs_opp(enum dvfs_kicker kicker, enum dvfs_opp new_opp)
+ 
+ 	return r;
+ }
++EXPORT_SYMBOL(vcorefs_request_dvfs_opp);	/* N7000: Nokia wlan_drv_gen2.ko needs it (MT6735M _2.c exports it) */
+ 
+ /*
+  * SDIO AutoK related API
+-- 
+2.43.0
+

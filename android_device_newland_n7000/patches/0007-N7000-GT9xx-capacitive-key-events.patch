@@ -1,0 +1,100 @@
+From: Codex <codex@local>
+Subject: [PATCH] N7000: report GT9xx capacitive keys as input events
+
+Enable the GT9xx touch-key path for the N7000 and expose its three physical
+capacitive buttons as Linux Menu, Home, and Back key events. The Goodix driver
+documents its key bits in that order. Keep the existing touchscreen input
+device and report key state changes directly from the GT9xx event handler.
+---
+
+diff --git a/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h b/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
+--- a/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
++++ b/drivers/input/touchscreen/mediatek/GT910/include/config_default/tpd_custom_gt9xx.h
+@@ -114,7 +114,7 @@
+ /* ***************************PART1:ON/OFF define******************************* */
+ #define GTP_CUSTOM_CFG        0
+ #define GTP_DRIVER_SEND_CFG   0	/* N7000: keep the config already in the TP (stock), never overwrite it */
+-#define GTP_HAVE_TOUCH_KEY    0
++#define GTP_HAVE_TOUCH_KEY    1
+ #define GTP_POWER_CTRL_SLEEP  0	/* turn off power on suspend */
+ 
+ #define GTP_AUTO_UPDATE       0	/* update FW to TP FLASH */
+@@ -210,7 +210,7 @@
+ 
+ /* STEP_4(optional):If this project have touch key,Set touch key config. */
+ #if GTP_HAVE_TOUCH_KEY
+-#define GTP_KEY_TAB	 {KEY_MENU, KEY_HOME, KEY_BACK, KEY_SEND}
++#define GTP_KEY_TAB	 {KEY_MENU, KEY_HOME, KEY_BACK}
+ #endif
+ 
+ /* ***************************PART3:OTHER define********************************* */
+
+diff --git a/drivers/input/touchscreen/mediatek/GT910/gt9xx_driver.c b/drivers/input/touchscreen/mediatek/GT910/gt9xx_driver.c
+--- a/drivers/input/touchscreen/mediatek/GT910/gt9xx_driver.c
++++ b/drivers/input/touchscreen/mediatek/GT910/gt9xx_driver.c
+@@ -47,13 +47,8 @@
+ static DEFINE_MUTEX(i2c_access);
+ 
+ #if GTP_HAVE_TOUCH_KEY
+-const u16 touch_key_array[] = TPD_KEYS;
++const u16 touch_key_array[] = GTP_KEY_TAB;
+ /* #define GTP_MAX_KEY_NUM ( sizeof( touch_key_array )/sizeof( touch_key_array[0] ) ) */
+-struct touch_virtual_key_map_t {
+-	int point_x;
+-	int point_y;
+-};
+-static struct touch_virtual_key_map_t touch_key_point_maping_array[] = GTP_KEY_MAP_ARRAY;
+ #endif
+ 
+ #if (defined(TPD_WARP_START) && defined(TPD_WARP_END))
+@@ -1580,8 +1575,8 @@
+ 	struct device_node *node;
+ 	u16 version_info;
+ 	struct task_struct *thread = NULL;
+-#if 0				/* GTP_HAVE_TOUCH_KEY */
+-	s32 idx = 0;
++#if GTP_HAVE_TOUCH_KEY
++	s32 idx;
+ #endif
+ #ifdef TPD_PROXIMITY
+ 	struct hwmsen_object obj_ps;
+@@ -1594,6 +1589,10 @@
+ 		GTP_ERROR("I2C communication ERROR!");
+ 		goto out;
+ 	}
++#if GTP_HAVE_TOUCH_KEY
++	for (idx = 0; idx < (s32)(sizeof(touch_key_array) / sizeof(touch_key_array[0])); idx++)
++		input_set_capability(tpd->dev, EV_KEY, touch_key_array[idx]);
++#endif
+ #ifdef MTK_CTP_RESET_CONFIG
+ 	thread = kthread_run(tpd_clear_config, 0, "mtk-tpd-clear-config");
+ 	if (IS_ERR(thread)) {
+@@ -2104,24 +2103,10 @@
+ 		key_value = point_data[3 + 8 * touch_num];
+ 
+ 		if (key_value || pre_key) {
+-			for (i = 0; i < TPD_KEY_COUNT; i++) {
+-				/* input_report_key(tpd->dev, touch_key_array[i], key_value & (0x01 << i)); */
+-				if (key_value & (0x01 << i)) {	/* key=1 menu ;key=2 home; key =4 back; */
+-					input_x =
+-					    touch_key_point_maping_array[i].
+-					    point_x;
+-					input_y =
+-					    touch_key_point_maping_array[i].
+-					    point_y;
+-					GTP_DEBUG("button =%d %d", input_x,
+-						  input_y);
+-
+-					tpd_down(input_x, input_y, 0, 0);
+-				}
+-			}
+-
+-			if ((pre_key != 0) && (key_value == 0))
+-				tpd_up(0, 0, 0);
++			/* Goodix key bits are ordered Menu, Home, Back. */
++			for (i = 0; i < (int)(sizeof(touch_key_array) / sizeof(touch_key_array[0])); i++)
++				input_report_key(tpd->dev, touch_key_array[i],
++						 !!(key_value & (0x01 << i)));
+ 
+ 			touch_num = 0;
+ 			pre_touch = 0;
