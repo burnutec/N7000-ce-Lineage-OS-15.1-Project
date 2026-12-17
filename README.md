@@ -12,7 +12,7 @@ What works:
 * ( 2026.12.17 )
  - Off mode charge, battery monitoring, usb file transfer , mtp. 
  - Capacitve underscreen keys.
-* Don't work yet: Wifi , bluetooth, usb transfer , mtp , LTE , scanning , Cameras , LED , Sound.
+* Don't work yet: Wifi , bluetooth,LTE , scanning , Cameras , LED , Sound.
 * Credits:
 * Uses portions of my own VFD500 ROM and its sources.
 * Lineage OS Team
