@@ -1,0 +1,69 @@
+From 3c252945ebecece71e4fdf0113b7a588b9e3b524 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 11:31:08 +0100
+Subject: [PATCH] N7000: keep AP-DMA clock on with CONSYS (Wi-Fi RAM code
+ download via AP-DMA, enable_clock is a stub)
+
+---
+ .../mediatek/base/power/mt6735/mt_clkmgr.c    | 22 ++++++++++++++-----
+ 1 file changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+index 7407dc57..bf54e010 100644
+--- a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
++++ b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+@@ -1782,7 +1782,7 @@ extern struct clk *__clk_lookup(const char *name);
+  * (CONFIG_MTK_CLKMGR off) enable_clock() is an empty stub. So switch the
+  * CONN power domain and the CONNMCU bus clock here, through CCF.
+  */
+-static struct clk *n7000_conn_pg, *n7000_conn_bus;
++static struct clk *n7000_conn_pg, *n7000_conn_bus, *n7000_conn_apdma;
+ static bool n7000_conn_on;
+ 
+ #include <mach/emi_mpu.h>
+@@ -1820,9 +1820,13 @@ static int n7000_conn_power(bool on)
+ 		n7000_conn_pg = __clk_lookup("pg_conn");
+ 	if (!n7000_conn_bus)
+ 		n7000_conn_bus = __clk_lookup("infra_connmcubus");
+-	if (!n7000_conn_pg || !n7000_conn_bus) {
+-		pr_err("[N7000] conn power: clocks not found (pg=%p bus=%p)\n",
+-		       n7000_conn_pg, n7000_conn_bus);
++	/* AP-DMA: the Nokia wlan_drv_gen2.ko downloads the Wi-Fi RAM code through
++	 * it and "enables" its clock with the enable_clock() stub -> TX DMA timeout */
++	if (!n7000_conn_apdma)
++		n7000_conn_apdma = __clk_lookup("peri_apdma");
++	if (!n7000_conn_pg || !n7000_conn_bus || !n7000_conn_apdma) {
++		pr_err("[N7000] conn power: clocks not found (pg=%p bus=%p apdma=%p)\n",
++		       n7000_conn_pg, n7000_conn_bus, n7000_conn_apdma);
+ 		return -ENODEV;
+ 	}
+ 	/* CONNMCU bus clock first: the power-on ends by releasing the CONN bus
+@@ -1830,16 +1834,24 @@ static int n7000_conn_power(bool on)
+ 	if (on && !n7000_conn_on) {
+ 		err = clk_prepare_enable(n7000_conn_bus);
+ 		if (!err) {
+-			err = clk_prepare_enable(n7000_conn_pg);
++			err = clk_prepare_enable(n7000_conn_apdma);
+ 			if (err)
+ 				clk_disable_unprepare(n7000_conn_bus);
+ 		}
++		if (!err) {
++			err = clk_prepare_enable(n7000_conn_pg);
++			if (err) {
++				clk_disable_unprepare(n7000_conn_apdma);
++				clk_disable_unprepare(n7000_conn_bus);
++			}
++		}
+ 		if (!err) {
+ 			n7000_conn_on = true;
+ 			n7000_consys_mpu();
+ 		}
+ 	} else if (!on && n7000_conn_on) {
+ 		clk_disable_unprepare(n7000_conn_pg);
++		clk_disable_unprepare(n7000_conn_apdma);
+ 		clk_disable_unprepare(n7000_conn_bus);
+ 		n7000_conn_on = false;
+ 	}
+-- 
+2.43.0
+

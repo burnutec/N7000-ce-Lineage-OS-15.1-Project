@@ -1,0 +1,116 @@
+From 0adace148aa4e79db2bc19fcab9efc47e9793a94 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 00:10:42 +0100
+Subject: [PATCH] N7000: CONN power - bus clock before power domain; bounded
+ SPM waits (no system hang)
+
+---
+ drivers/clk/mediatek/clk-mt6735-pg.c          | 39 ++++++++++++++++---
+ .../mediatek/base/power/mt6735/mt_clkmgr.c    | 10 +++--
+ 2 files changed, 39 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/clk/mediatek/clk-mt6735-pg.c b/drivers/clk/mediatek/clk-mt6735-pg.c
+index f9ee5d70..3533b064 100644
+--- a/drivers/clk/mediatek/clk-mt6735-pg.c
++++ b/drivers/clk/mediatek/clk-mt6735-pg.c
+@@ -269,6 +269,8 @@ static struct subsys *id_to_sys(unsigned int id)
+ 
+ #if MT_CCF_BRINGUP
+ /** sync from mt_spm_mtcmos.c for bring up */
++#define N7000_CONN_WAIT	20000	/* ~20 ms in 1 us steps */
++
+ static int spm_mtcmos_ctrl_connsys(int state)
+ {
+ 	int err = 0;
+@@ -301,16 +303,32 @@ static int spm_mtcmos_ctrl_connsys(int state)
+ 		spm_write(SPM_CONN_PWR_CON,
+ 				spm_read(SPM_CONN_PWR_CON) & ~(PWR_ON | PWR_ON_2ND));
+ 
++		count = 0;
+ 		while ((spm_read(SPM_PWR_STATUS) & CONN_PWR_STA_MASK)
+-				|| (spm_read(SPM_PWR_STATUS_2ND) & CONN_PWR_STA_MASK))
+-			; /* nothing */
++				|| (spm_read(SPM_PWR_STATUS_2ND) & CONN_PWR_STA_MASK)) {
++			/* N7000: bounded - never hang the system on a missing ack */
++			if (++count > N7000_CONN_WAIT) {
++				pr_err("[N7000] connsys off: no PWR_STATUS ack\n");
++				err = -ETIMEDOUT;
++				break;
++			}
++			udelay(1);
++		}
+ 	} else {
+ 		spm_write(SPM_CONN_PWR_CON, spm_read(SPM_CONN_PWR_CON) | PWR_ON);
+ 		spm_write(SPM_CONN_PWR_CON, spm_read(SPM_CONN_PWR_CON) | PWR_ON_2ND);
+ 
++		count = 0;
+ 		while (!(spm_read(SPM_PWR_STATUS) & CONN_PWR_STA_MASK)
+-			|| !(spm_read(SPM_PWR_STATUS_2ND) & CONN_PWR_STA_MASK))
+-			; /* nothing */
++			|| !(spm_read(SPM_PWR_STATUS_2ND) & CONN_PWR_STA_MASK)) {
++			if (++count > N7000_CONN_WAIT) {
++				pr_err("[N7000] connsys on: no PWR_STATUS ack (con=0x%x sta=0x%x)\n",
++				       spm_read(SPM_CONN_PWR_CON), spm_read(SPM_PWR_STATUS));
++				err = -ETIMEDOUT;
++				break;
++			}
++			udelay(1);
++		}
+ 
+ 		spm_write(SPM_CONN_PWR_CON, spm_read(SPM_CONN_PWR_CON) & ~PWR_CLK_DIS);
+ 		spm_write(SPM_CONN_PWR_CON, spm_read(SPM_CONN_PWR_CON) & ~PWR_ISO);
+@@ -320,11 +338,20 @@ static int spm_mtcmos_ctrl_connsys(int state)
+ 
+ 		spm_write(INFRA_TOPAXI_PROTECTEN,
+ 				spm_read(INFRA_TOPAXI_PROTECTEN) & ~CONN_PROT_MASK);
+-		while (spm_read(INFRA_TOPAXI_PROTECTSTA1) & CONN_PROT_MASK)
+-			; /* nothing */
++		count = 0;
++		while (spm_read(INFRA_TOPAXI_PROTECTSTA1) & CONN_PROT_MASK) {
++			if (++count > N7000_CONN_WAIT) {
++				pr_err("[N7000] connsys on: bus protect not released (sta1=0x%x)\n",
++				       spm_read(INFRA_TOPAXI_PROTECTSTA1));
++				err = -ETIMEDOUT;
++				break;
++			}
++			udelay(1);
++		}
+ 	}
+ 
+ 	spm_mtcmos_noncpu_unlock(flags);
++	pr_info("[N7000] connsys %s: %d\n", state == STA_POWER_DOWN ? "off" : "on", err);
+ 
+ 	return err;
+ }
+diff --git a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+index 8cd2f73d..0fe8681b 100644
+--- a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
++++ b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+@@ -1798,18 +1798,20 @@ static int n7000_conn_power(bool on)
+ 		       n7000_conn_pg, n7000_conn_bus);
+ 		return -ENODEV;
+ 	}
++	/* CONNMCU bus clock first: the power-on ends by releasing the CONN bus
++	 * protection, whose handshake needs this clock running. */
+ 	if (on && !n7000_conn_on) {
+-		err = clk_prepare_enable(n7000_conn_pg);
++		err = clk_prepare_enable(n7000_conn_bus);
+ 		if (!err) {
+-			err = clk_prepare_enable(n7000_conn_bus);
++			err = clk_prepare_enable(n7000_conn_pg);
+ 			if (err)
+-				clk_disable_unprepare(n7000_conn_pg);
++				clk_disable_unprepare(n7000_conn_bus);
+ 		}
+ 		if (!err)
+ 			n7000_conn_on = true;
+ 	} else if (!on && n7000_conn_on) {
+-		clk_disable_unprepare(n7000_conn_bus);
+ 		clk_disable_unprepare(n7000_conn_pg);
++		clk_disable_unprepare(n7000_conn_bus);
+ 		n7000_conn_on = false;
+ 	}
+ 	pr_info("[N7000] conn power %s: %d\n", on ? "on" : "off", err);
+-- 
+2.43.0
+

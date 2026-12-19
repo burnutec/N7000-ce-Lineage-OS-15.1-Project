@@ -1,0 +1,81 @@
+From 137923282c0fa2bbace3a7bb136b42d79f2e4e8d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 11:04:07 +0100
+Subject: [PATCH] N7000: CONSYS EMI - 2 MB reservation + MPU region 13 for
+ AP/CONNSYS (fix violation storm)
+
+---
+ arch/arm/boot/dts/N7000.dts                   |  8 +++++
+ .../mediatek/base/power/mt6735/mt_clkmgr.c    | 31 ++++++++++++++++++-
+ 2 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/boot/dts/N7000.dts b/arch/arm/boot/dts/N7000.dts
+index 90b06872..769a5e1a 100644
+--- a/arch/arm/boot/dts/N7000.dts
++++ b/arch/arm/boot/dts/N7000.dts
+@@ -608,4 +608,12 @@
+ /* MD1 reserved memory: mt6735.dts already uses 0x3810000 (= stock N7000) */
+ 
+ #include "N7000/cust.dtsi"
++/* N7000: the Nokia CONSYS firmware uses a 2 MB EMI window (half of its accesses
++ * fell in the 2nd MB with the 1 MB mt6735.dts reservation). */
++&reserved_memory {
++	consys-reserve-memory {
++		size = <0 0x200000>;
++	};
++};
++
+ /*End of this file, DO NOT ADD ANYTHING HERE*/
+diff --git a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+index 0fe8681b..7407dc57 100644
+--- a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
++++ b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+@@ -1785,6 +1785,33 @@ extern struct clk *__clk_lookup(const char *name);
+ static struct clk *n7000_conn_pg, *n7000_conn_bus;
+ static bool n7000_conn_on;
+ 
++#include <mach/emi_mpu.h>
++extern phys_addr_t gConEmiPhyBase;
++extern unsigned long long gConEmiSize;
++
++/*
++ * N7000: the Nokia wmt_drv.ko's own EMI MPU setting for the CONSYS share memory
++ * never lands on MT6735 (8-domain MPU); the catch-all AP region 15 then forbids
++ * domain 2 (CONNSYS) its own memory -> EMI MPU violation storm. Carve it out here:
++ * region 13 = CONSYS reserved memory, R/W for AP (d0) and CONNSYS (d2) only.
++ */
++static void n7000_consys_mpu(void)
++{
++	unsigned int start, end;
++	int ret;
++
++	if (!gConEmiPhyBase || !gConEmiSize) {
++		pr_err("[N7000] consys MPU: no reserved memory\n");
++		return;
++	}
++	start = (unsigned int)gConEmiPhyBase;
++	end = start + (unsigned int)gConEmiSize - 1;
++	ret = emi_mpu_set_region_protection(start, end, 13,
++		SET_ACCESS_PERMISSON(FORBIDDEN, FORBIDDEN, FORBIDDEN, FORBIDDEN,
++				     FORBIDDEN, NO_PROTECTION, FORBIDDEN, NO_PROTECTION));
++	pr_info("[N7000] consys MPU region 13: 0x%x-0x%x -> %d\n", start, end, ret);
++}
++
+ static int n7000_conn_power(bool on)
+ {
+ 	int err = 0;
+@@ -1807,8 +1834,10 @@ static int n7000_conn_power(bool on)
+ 			if (err)
+ 				clk_disable_unprepare(n7000_conn_bus);
+ 		}
+-		if (!err)
++		if (!err) {
+ 			n7000_conn_on = true;
++			n7000_consys_mpu();
++		}
+ 	} else if (!on && n7000_conn_on) {
+ 		clk_disable_unprepare(n7000_conn_pg);
+ 		clk_disable_unprepare(n7000_conn_bus);
+-- 
+2.43.0
+

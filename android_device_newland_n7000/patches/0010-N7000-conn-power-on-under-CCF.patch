@@ -1,0 +1,86 @@
+From 7e9bf6a6ec79064d0212746ca6e21dbcffe4d040 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 23:44:34 +0100
+Subject: [PATCH] N7000: conn_power_on/off really power CONSYS under CCF
+ (pg_conn + infra_connmcubus) for the Nokia wmt_drv.ko
+
+---
+ .../mediatek/base/power/mt6735/mt_clkmgr.c    | 48 ++++++++++++++++++-
+ 1 file changed, 46 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+index 1497a94d..e008c862 100644
+--- a/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
++++ b/drivers/misc/mediatek/base/power/mt6735/mt_clkmgr.c
+@@ -1772,6 +1772,50 @@ int md_power_off(int id, unsigned int timeout)
+ }
+ EXPORT_SYMBOL(md_power_off);
+ 
++#if !defined(CONFIG_MTK_CLKMGR)
++#include <linux/clk.h>
++#include <linux/clk-provider.h>
++/*
++ * N7000: the (Nokia 1, MT6737M) wmt_drv.ko powers CONSYS only through
++ * conn_power_on()/conn_power_off() and enable_clock(), and with CCF
++ * (CONFIG_MTK_CLKMGR off) enable_clock() is an empty stub. So switch the
++ * CONN power domain and the CONNMCU bus clock here, through CCF.
++ */
++static struct clk *n7000_conn_pg, *n7000_conn_bus;
++static bool n7000_conn_on;
++
++static int n7000_conn_power(bool on)
++{
++	int err = 0;
++
++	if (!n7000_conn_pg)
++		n7000_conn_pg = __clk_lookup("pg_conn");
++	if (!n7000_conn_bus)
++		n7000_conn_bus = __clk_lookup("infra_connmcubus");
++	if (!n7000_conn_pg || !n7000_conn_bus) {
++		pr_err("[N7000] conn power: clocks not found (pg=%p bus=%p)\n",
++		       n7000_conn_pg, n7000_conn_bus);
++		return -ENODEV;
++	}
++	if (on && !n7000_conn_on) {
++		err = clk_prepare_enable(n7000_conn_pg);
++		if (!err) {
++			err = clk_prepare_enable(n7000_conn_bus);
++			if (err)
++				clk_disable_unprepare(n7000_conn_pg);
++		}
++		if (!err)
++			n7000_conn_on = true;
++	} else if (!on && n7000_conn_on) {
++		clk_disable_unprepare(n7000_conn_bus);
++		clk_disable_unprepare(n7000_conn_pg);
++		n7000_conn_on = false;
++	}
++	pr_info("[N7000] conn power %s: %d\n", on ? "on" : "off", err);
++	return err;
++}
++#endif /* !defined(CONFIG_MTK_CLKMGR) */
++
+ int conn_power_on(void)
+ {
+ 	int err = 0;
+@@ -1780,7 +1824,7 @@ int conn_power_on(void)
+ 
+ #ifdef Bring_Up
+ #if !defined(CONFIG_MTK_CLKMGR)
+-	return 0;
++	return n7000_conn_power(true);
+ #endif /* !defined(CONFIG_MTK_CLKMGR) */
+ #if !defined(CONFIG_MTK_FPGA)
+ 	spm_mtcmos_ctrl_connsys(STA_POWER_ON);
+@@ -1813,7 +1857,7 @@ int conn_power_off(void)
+ 
+ #ifdef Bring_Up
+ #if !defined(CONFIG_MTK_CLKMGR)
+-	return 0;
++	return n7000_conn_power(false);
+ #endif /* !defined(CONFIG_MTK_CLKMGR) */
+ #if !defined(CONFIG_MTK_FPGA)
+ 	spm_mtcmos_ctrl_connsys(STA_POWER_DOWN);
+-- 
+2.43.0
+

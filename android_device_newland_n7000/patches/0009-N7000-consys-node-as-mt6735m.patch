@@ -1,0 +1,29 @@
+From 01d2d8897d5ff0636262890349c7764b4b4d646b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 22:42:44 +0100
+Subject: [PATCH] N7000: CONSYS node as on MT6735M (no CCF clocks) for the
+ Nokia wmt_drv.ko
+
+---
+ arch/arm/boot/dts/N7000.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm/boot/dts/N7000.dts b/arch/arm/boot/dts/N7000.dts
+index d5714f5d..90b06872 100644
+--- a/arch/arm/boot/dts/N7000.dts
++++ b/arch/arm/boot/dts/N7000.dts
+@@ -314,6 +314,11 @@
+ 	pinctrl-1 = <&gpslna_pins_init>;
+ 	pinctrl-2 = <&gpslna_pins_oh>;
+ 	pinctrl-3 = <&gpslna_pins_ol>;
++	/* N7000: same node as MT6735M (VFD500) - the Nokia wmt_drv.ko powers CONSYS itself;
++	 * with the mt6735.dts CCF clocks present it reads chipId 0 */
++	compatible = "mediatek,mt6735m-consys", "mediatek,mt6735-consys";
++	/delete-property/ clocks;
++	/delete-property/ clock-names;
+ 	status = "okay";
+ 
+ };
+-- 
+2.43.0
+

@@ -1,0 +1,67 @@
+From f35ca90fe857df06421cc3877423334f65245422 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 11:11:52 +0100
+Subject: [PATCH] N7000: Volume Up held at power-on -> reboot to recovery
+ (reads keypad matrix in kpd probe)
+
+---
+ drivers/input/keyboard/mediatek/kpd.c | 29 +++++++++++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+
+diff --git a/drivers/input/keyboard/mediatek/kpd.c b/drivers/input/keyboard/mediatek/kpd.c
+index 93b9f52d..982927b4 100644
+--- a/drivers/input/keyboard/mediatek/kpd.c
++++ b/drivers/input/keyboard/mediatek/kpd.c
+@@ -20,6 +20,7 @@
+ #include <linux/of_address.h>
+ #include <linux/of_irq.h>
+ #include <linux/clk.h>
++#include <linux/reboot.h>
+ 
+ #define KPD_NAME	"mtk-kpd"
+ #define MTK_KP_WAKESOURCE	/* this is for auto set wake up source */
+@@ -786,6 +787,33 @@ void kpd_get_dts_info(struct device_node *node)
+ 		  kpd_dts_data.kpd_key_debounce, kpd_dts_data.kpd_sw_pwrkey, kpd_dts_data.kpd_hw_pwrkey,
+ 		  kpd_dts_data.kpd_hw_rstkey, kpd_dts_data.kpd_sw_rstkey);
+ }
++
++/*
++ * N7000: hold Volume Up at power-on -> recovery. The Newland lk has no usable
++ * recovery key combo, and a key that is already held when this driver starts
++ * never raises a keypad interrupt (so userspace never sees it). Read the keypad
++ * matrix state registers directly (bit 0 = pressed) right after probe.
++ */
++static void n7000_volup_recovery(void)
++{
++	u16 st[KPD_NUM_MEMS];
++	int i;
++
++	if (get_boot_mode() != NORMAL_BOOT)
++		return;
++	kpd_get_keymap_state(st);
++	for (i = 0; i < KPD_NUM_KEYS; i++) {
++		if (kpd_keymap[i] != KEY_VOLUMEUP)
++			continue;
++		kpd_info("[N7000] VOLUP hw%d state=%s\n", i,
++			 (st[i >> 4] & (1U << (i & 15))) ? "up" : "DOWN");
++		if (!(st[i >> 4] & (1U << (i & 15)))) {
++			kpd_info("[N7000] Volume Up held at boot -> rebooting to recovery\n");
++			kernel_restart("recovery");
++		}
++	}
++}
++
+ static int kpd_pdrv_probe(struct platform_device *pdev)
+ {
+ 
+@@ -920,6 +948,7 @@ static int kpd_pdrv_probe(struct platform_device *pdev)
+ #ifndef KPD_EARLY_PORTING	/*add for avoid early porting build err the macro is defined in custom file */
+ 	long_press_reboot_function_setting();	/* /API 4 for kpd long press reboot function setting */
+ #endif
++	n7000_volup_recovery();
+ 	hrtimer_init(&aee_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+ 	aee_timer.function = aee_timer_func;
+ 
+-- 
+2.43.0
+
