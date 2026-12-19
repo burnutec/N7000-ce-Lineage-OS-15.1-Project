@@ -13,7 +13,9 @@ What works:
  - Off mode charge, battery monitoring, usb file transfer , mtp. 
  - Capacitve underscreen keys.
  - LEDs , green , red , blue.
-* Don't work yet: Wifi , bluetooth,LTE , scanning , Cameras , Sound.
+* ( 2026.12.19 )
+ - Bluetooth , Wifi
+* Don't work yet: LTE , scanning , Cameras , Sound.
 * Credits:
 * Uses portions of my own VFD500 ROM and its sources.
 * Lineage OS Team
