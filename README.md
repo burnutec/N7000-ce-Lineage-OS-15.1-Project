@@ -15,7 +15,10 @@ What works:
  - LEDs , green , red , blue.
 * ( 2026.12.19 )
  - Bluetooth , Wifi
-* Don't work yet: LTE , scanning , Cameras , Sound.
+* ( 2026.12.20 )
+ - FM Radio plays with RDS on headphones
+ - Louspeaker for ring and media, FM.
+* Don't work yet: LTE , scanning , Cameras.
 * Credits:
 * Uses portions of my own VFD500 ROM and its sources.
 * Lineage OS Team
